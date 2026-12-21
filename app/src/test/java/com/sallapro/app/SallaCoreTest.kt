@@ -107,4 +107,36 @@ class SallaCoreTest {
         assertEquals(1, wikiResults.size)
         assertEquals("https://upload.wikimedia.org/milk.jpg", wikiResults.first().imageUrl)
     }
+
+    @Test
+    fun bingImageParser_extractsCarrefourAndCdnUrls() {
+        val sampleHtml = """<a class="iusc" m="{&quot;murl&quot;:&quot;https://cdn.mafrservices.com/11530.jpg?im=Resize=(60,60)&quot;,&quot;turl&quot;:&quot;https://ts2.mm.bing.net/th?id=OIP.abc&quot;,&quot;t&quot;:&quot;حليب المراعي&quot;}"></a>"""
+        val results = com.sallapro.app.data.search.WebImageSearchService.parseBingImagesHtml(sampleHtml)
+        assertEquals(1, results.size)
+        assertEquals("https://cdn.mafrservices.com/11530.jpg", results.first().imageUrl)
+        assertEquals("https://ts2.mm.bing.net/th?id=OIP.abc", results.first().thumbnailUrl)
+        assertEquals("حليب المراعي", results.first().title)
+    }
+
+    @Test
+    fun upcItemDbParser_extractsTitleImageAndPrice() {
+        val sampleJson = """
+            {
+              "code": "OK",
+              "items": [
+                {
+                  "title": "Almarai Fresh Milk",
+                  "brand": "Almarai",
+                  "lowest_recorded_price": 8.5,
+                  "images": ["https://example.com/milk.jpg"]
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = com.sallapro.app.data.barcode.BarcodeLookupService
+            .parseUpcItemDbResponse("6281007000017", sampleJson)
+        assertEquals("Almarai Fresh Milk", parsed?.name)
+        assertEquals("https://example.com/milk.jpg", parsed?.photoUrl)
+        assertEquals(8.5, parsed?.estimatedPrice ?: 0.0, 0.001)
+    }
 }

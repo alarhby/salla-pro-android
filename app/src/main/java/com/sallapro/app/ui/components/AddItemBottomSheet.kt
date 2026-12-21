@@ -300,10 +300,10 @@ fun AddItemBottomSheet(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(webImages, key = { it.imageUrl }) { img ->
-                            val isSelected = photoUri == img.imageUrl
+                            val isSelected = photoUri == img.imageUrl || photoUri == img.thumbnailUrl
                             Box(
                                 modifier = Modifier
-                                    .size(86.dp)
+                                    .size(88.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .border(
                                         BorderStroke(
@@ -312,10 +312,10 @@ fun AddItemBottomSheet(
                                         ),
                                         shape = RoundedCornerShape(16.dp)
                                     )
-                                    .clickable { photoUri = img.imageUrl }
+                                    .clickable { photoUri = img.thumbnailUrl.ifBlank { img.imageUrl } }
                             ) {
                                 AsyncImage(
-                                    model = img.imageUrl,
+                                    model = img.thumbnailUrl.ifBlank { img.imageUrl },
                                     contentDescription = img.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()

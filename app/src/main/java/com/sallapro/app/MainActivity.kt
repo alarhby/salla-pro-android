@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sallapro.app.ui.SallaViewModel
 import com.sallapro.app.ui.screens.AuthScreen
@@ -155,42 +156,58 @@ fun SallaProApp(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.ShoppingCart, contentDescription = null) },
-                    label = { Text("القوائم") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Inventory2, contentDescription = null) },
-                    label = { Text("المخزون") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = {
-                        BadgedBox(
-                            badge = {
-                                if (pendingInvitations.isNotEmpty()) {
-                                    Badge { Text("${pendingInvitations.size}") }
+            androidx.compose.material3.Surface(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
+                ),
+                shadowElevation = 6.dp
+            ) {
+                NavigationBar(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    tonalElevation = 0.dp
+                ) {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Default.ShoppingCart, contentDescription = null) },
+                        label = { Text("القوائم") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.Inventory2, contentDescription = null) },
+                        label = { Text("المخزون") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = {
+                            BadgedBox(
+                                badge = {
+                                    if (pendingInvitations.isNotEmpty()) {
+                                        Badge { Text("${pendingInvitations.size}") }
+                                    }
                                 }
+                            ) {
+                                Icon(Icons.Default.Mail, contentDescription = null)
                             }
-                        ) {
-                            Icon(Icons.Default.Mail, contentDescription = null)
-                        }
-                    },
-                    label = { Text("الدعوات") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    label = { Text("حسابي") }
-                )
+                        },
+                        label = { Text("الدعوات") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        label = { Text("حسابي") }
+                    )
+                }
             }
         }
     ) { padding ->
