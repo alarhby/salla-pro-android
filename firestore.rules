@@ -1,0 +1,76 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isListMember(listId) {
+      return isSignedIn() &&
+        userEmail() in get(/databases/$(database)/documents/lists/$(listId)).data.memberEmails;
+    }
+
+    function isListOwner(listId) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/lists/$(listId)).data.ownerId == request.auth.uid;
+    }
+
+    // User profiles & personal home pantry
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+
+      match /pantry/{pantryId} {
+        allow read, write: if isSignedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Shared shopping lists
+    match /lists/{listId} {
+      allow read: if isSignedIn() && userEmail() in resource.data.memberEmails;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && userEmail() in request.resource.data.memberEmails;
+      allow update: if isSignedIn() && (
+        userEmail() in resource.data.memberEmails ||
+        (userEmail() in request.resource.data.memberEmails && request.resource.data.ownerId == resource.data.ownerId)
+      );
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      match /members/{memberEmail} {
+        allow read: if isListMember(listId);
+        allow write: if isListOwner(listId) || (isSignedIn() && memberEmail == userEmail());
+      }
+
+      match /items/{itemId} {
+        allow read, write: if isListMember(listId);
+      }
+
+      match /activities/{activityId} {
+        allow read, create: if isListMember(listId);
+        allow update, delete: if false;
+      }
+    }
+
+    // Email invitations
+    match /invitations/{invitationId} {
+      allow read: if isSignedIn() && (
+        resource.data.inviteeEmail == userEmail() ||
+        resource.data.inviterEmail == userEmail()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.inviterEmail == userEmail()
+        && request.resource.data.status == 'PENDING';
+      allow update: if isSignedIn() && (
+        resource.data.inviteeEmail == userEmail() ||
+        resource.data.inviterEmail == userEmail()
+      );
+      allow delete: if isSignedIn() && resource.data.inviterEmail == userEmail();
+    }
+  }
+}
