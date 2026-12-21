@@ -36,6 +36,18 @@ data class ShoppingListSummary(
 @OptIn(ExperimentalCoroutinesApi::class)
 class SallaViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = (application as SallaProApplication).repository
+    private val themePrefs = application.getSharedPreferences("sallapro_ui_prefs", android.content.Context.MODE_PRIVATE)
+
+    private val _isDarkTheme = MutableStateFlow(
+        if (themePrefs.contains("dark_mode")) themePrefs.getBoolean("dark_mode", false) else null
+    )
+    val isDarkTheme: StateFlow<Boolean?> = _isDarkTheme.asStateFlow()
+
+    fun toggleDarkTheme(currentlyDark: Boolean) {
+        val next = !currentlyDark
+        _isDarkTheme.value = next
+        themePrefs.edit().putBoolean("dark_mode", next).apply()
+    }
 
     val currentUser: StateFlow<UserEntity?> = repo.currentUser
     val isCloudEnabled: Boolean get() = repo.isCloudEnabled

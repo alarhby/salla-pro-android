@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -48,9 +49,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SallaProTheme {
+            val viewModel: SallaViewModel = viewModel()
+            val darkPref by viewModel.isDarkTheme.collectAsState()
+            val effectiveDark = darkPref ?: isSystemInDarkTheme()
+            SallaProTheme(darkTheme = effectiveDark) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    SallaProApp()
+                    SallaProApp(
+                        viewModel = viewModel,
+                        isDarkTheme = effectiveDark,
+                        onToggleTheme = { viewModel.toggleDarkTheme(effectiveDark) }
+                    )
                 }
             }
         }
@@ -58,7 +66,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun SallaProApp(viewModel: SallaViewModel = viewModel()) {
+fun SallaProApp(
+    viewModel: SallaViewModel = viewModel(),
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {}
+) {
     val currentUser by viewModel.currentUser.collectAsState()
     val allUsers by viewModel.allUsers.collectAsState()
     val shoppingLists by viewModel.shoppingLists.collectAsState()
@@ -191,6 +203,8 @@ fun SallaProApp(viewModel: SallaViewModel = viewModel()) {
                 0 -> ListsScreen(
                     userName = user.displayName,
                     lists = shoppingLists,
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme,
                     onOpenList = { openedListId = it },
                     onCreateList = viewModel::createList,
                     onJoinByCode = viewModel::joinByInviteCode

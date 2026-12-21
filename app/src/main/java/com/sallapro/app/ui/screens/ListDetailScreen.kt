@@ -52,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -82,6 +83,7 @@ import com.sallapro.app.data.model.ListMemberEntity
 import com.sallapro.app.data.model.MemberRole
 import com.sallapro.app.data.model.ShoppingItemEntity
 import com.sallapro.app.data.model.ShoppingListEntity
+import com.sallapro.app.ui.components.AddItemBottomSheet
 import com.sallapro.app.ui.components.BarcodeScannerDialog
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -344,11 +346,16 @@ fun ListDetailScreen(
     }
 
     if (showAddDialog) {
-        AddItemDetailDialog(
+        AddItemBottomSheet(
             prefill = scannedProduct,
+            currency = list.currency,
             onDismiss = {
                 showAddDialog = false
                 scannedProduct = null
+            },
+            onOpenBarcodeScanner = {
+                showAddDialog = false
+                showBarcodeScanner = true
             },
             onConfirm = { name, cat, qty, unit, price, photo, emoji, notes ->
                 onAddItem(name, cat, qty, unit, price, photo, emoji, notes)
@@ -395,11 +402,11 @@ private fun ShoppingItemCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (item.isPurchased) 0.65f else 1f)
+            .alpha(if (item.isPurchased) 0.62f else 1f)
             .clickable(onClick = onToggle),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (item.isPurchased) 0.dp else 1.5.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (item.isPurchased) 0.dp else 2.dp)
     ) {
         Row(
             modifier = Modifier
@@ -411,16 +418,16 @@ private fun ShoppingItemCard(
                 imageVector = if (item.isPurchased) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                 contentDescription = null,
                 tint = if (item.isPurchased) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(28.dp)
             )
 
             Spacer(Modifier.width(10.dp))
 
-            // Visual Product Photo or Emoji Thumbnail
+            // Visual Product Photo or Emoji Thumbnail (64dp crisp card)
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -432,35 +439,55 @@ private fun ShoppingItemCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Text(item.emoji, fontSize = 26.sp)
+                    Text(item.emoji, fontSize = 30.sp)
                 }
             }
 
             Spacer(Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     textDecoration = if (item.isPurchased) TextDecoration.LineThrough else TextDecoration.None
                 )
-                val qtyStr = if (item.quantity % 1.0 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
-                val priceStr = if (item.estimatedPrice > 0) " • ${String.format(Locale.US, "%.1f", item.estimatedPrice)} $currency" else ""
-                Text(
-                    text = "$qtyStr ${item.unit}$priceStr",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val qtyStr = if (item.quantity % 1.0 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
+                    Text(
+                        text = "$qtyStr ${item.unit}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (item.estimatedPrice > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "%.2f %s", item.estimatedPrice, currency),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
                 if (item.notes.isNotBlank()) {
                     Text(
                         text = "📝 ${item.notes}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 val attribution = if (item.isPurchased && !item.purchasedByName.isNullOrBlank()) {
-                    "اشتراه: ${item.purchasedByName}"
+                    "✓ اشتراه: ${item.purchasedByName}"
                 } else {
                     "أضافه: ${item.addedByName}"
                 }
@@ -483,161 +510,6 @@ private fun ShoppingItemCard(
             }
         }
     }
-}
-
-@Composable
-private fun AddItemDetailDialog(
-    prefill: ScannedProductResult? = null,
-    onDismiss: () -> Unit,
-    onConfirm: (name: String, category: String?, qty: Double, unit: String, price: Double, photoUri: String?, emoji: String?, notes: String) -> Unit
-) {
-    var name by remember(prefill) { mutableStateOf(prefill?.name ?: "") }
-    var selectedCategory by remember(prefill) {
-        mutableStateOf(prefill?.category ?: GroceryCatalog.categories.first())
-    }
-    var autoDetectCategory by remember(prefill) { mutableStateOf(prefill == null) }
-    var qtyText by remember { mutableStateOf("1") }
-    var unit by remember(prefill) { mutableStateOf(prefill?.unit ?: "حبة") }
-    var priceText by remember { mutableStateOf("") }
-    var notes by remember(prefill) { mutableStateOf(prefill?.notes ?: "") }
-    var photoUri by remember(prefill) { mutableStateOf(prefill?.photoUrl) }
-    var selectedEmoji by remember(prefill) { mutableStateOf(prefill?.emoji) }
-
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) photoUri = uri.toString()
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("إضافة منتج بصورة وتفاصيل", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("اختيار سريع من الكتالوج:", style = MaterialTheme.typography.labelMedium)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(GroceryCatalog.products.take(15)) { p ->
-                        FilterChip(
-                            selected = name == p.nameAr,
-                            onClick = {
-                                name = p.nameAr
-                                selectedCategory = p.category
-                                autoDetectCategory = false
-                                unit = p.defaultUnit
-                                priceText = p.suggestedPrice.toString()
-                                selectedEmoji = p.emoji
-                            },
-                            label = { Text("${p.emoji} ${p.nameAr}") }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        if (autoDetectCategory) {
-                            val (cat, em) = GroceryCatalog.detectCategoryAndEmoji(it)
-                            selectedCategory = cat
-                            selectedEmoji = em
-                        }
-                    },
-                    label = { Text("اسم المنتج") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text("القسم (يُحدد تلقائياً أو يدوياً):", style = MaterialTheme.typography.labelMedium)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(GroceryCatalog.categories) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = {
-                                selectedCategory = cat
-                                autoDetectCategory = false
-                            },
-                            label = { Text(cat) }
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = qtyText,
-                        onValueChange = { qtyText = it },
-                        label = { Text("الكمية") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = priceText,
-                        onValueChange = { priceText = it },
-                        label = { Text("السعر") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(GroceryCatalog.units) { u ->
-                        FilterChip(
-                            selected = unit == u,
-                            onClick = { unit = u },
-                            label = { Text(u) }
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text("ملاحظة (مثال: قليل الدسم، ماركة المراعي)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedButton(
-                    onClick = {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Image, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (photoUri == null) "اختيار صورة المنتج من الاستوديو" else "تم إرفاق صورة المنتج ✓")
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm(
-                        name,
-                        selectedCategory,
-                        qtyText.toDoubleOrNull() ?: 1.0,
-                        unit,
-                        priceText.toDoubleOrNull() ?: 0.0,
-                        photoUri,
-                        selectedEmoji,
-                        notes
-                    )
-                },
-                enabled = name.isNotBlank()
-            ) {
-                Text("حفظ المنتج")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
-        }
-    )
 }
 
 @Composable

@@ -25,9 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -36,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -54,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +76,8 @@ import java.util.Locale
 fun ListsScreen(
     userName: String,
     lists: List<ShoppingListSummary>,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onOpenList: (String) -> Unit,
     onCreateList: (name: String, storeName: String, emoji: String, photoUri: String?, colorHex: Long, budget: Double) -> Unit,
     onJoinByCode: (String) -> Unit
@@ -78,12 +85,15 @@ fun ListsScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
     var showJoinDialog by remember { mutableStateOf(false) }
 
+    val totalRemaining = lists.sumOf { (it.totalItems - it.purchasedItems).coerceAtLeast(0) }
+    val totalSpend = lists.sumOf { it.estimatedTotal }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("قوائم المشتريات", fontWeight = FontWeight.Bold)
+                        Text("سلة العائلة", fontWeight = FontWeight.ExtraBold)
                         Text(
                             text = "مرحباً $userName 👋",
                             style = MaterialTheme.typography.bodySmall,
@@ -92,9 +102,19 @@ fun ListsScreen(
                     }
                 },
                 actions = {
+                    // Light / Dark mode toggle right on the Home screen!
+                    FilledTonalIconButton(
+                        onClick = onToggleTheme,
+                        modifier = Modifier.padding(end = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (isDarkTheme) "الوضع النهاري" else "الوضع الليلي"
+                        )
+                    }
                     AssistChip(
                         onClick = { showJoinDialog = true },
-                        label = { Text("انضمام بكود") },
+                        label = { Text("كود دعوة") },
                         leadingIcon = { Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         modifier = Modifier.padding(end = 12.dp)
                     )
@@ -105,9 +125,10 @@ fun ListsScreen(
             ExtendedFloatingActionButton(
                 onClick = { showCreateDialog = true },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("قائمة جديدة") },
+                text = { Text("قائمة جديدة", fontWeight = FontWeight.Bold) },
                 containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(18.dp)
             )
         }
     ) { padding ->
@@ -120,21 +141,24 @@ fun ListsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🛒", fontSize = 56.sp)
-                    Spacer(Modifier.height(12.dp))
+                    Text("🛒", fontSize = 60.sp)
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         "لا توجد قوائم مشتريات بعد",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         "أنشئ قائمة لكل متجر وشاركها مع أفراد عائلتك للتسوق معاً دون تكرار",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { showCreateDialog = true }) {
+                    Spacer(Modifier.height(20.dp))
+                    Button(
+                        onClick = { showCreateDialog = true },
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
                         Text("إنشاء أول قائمة")
                     }
                 }
@@ -144,9 +168,46 @@ fun ListsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 92.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Hero Summary Dashboard Card
+                item(key = "hero_summary") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF14B8A6))
+                                )
+                            )
+                            .padding(18.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SummaryMetric(label = "القوائم النشطة", value = "${lists.size}")
+                            SummaryMetric(label = "منتجات متبقية", value = "$totalRemaining")
+                            SummaryMetric(
+                                label = "الإجمالي التقديري",
+                                value = String.format(Locale.US, "%.0f ر.س", totalSpend)
+                            )
+                        }
+                    }
+                }
+
+                item(key = "section_title") {
+                    Text(
+                        text = "قوائم المتاجر (${lists.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+
                 items(lists, key = { it.list.id }) { summary ->
                     StoreListCard(
                         summary = summary,
@@ -179,6 +240,23 @@ fun ListsScreen(
 }
 
 @Composable
+private fun SummaryMetric(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.White
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.88f)
+        )
+    }
+}
+
+@Composable
 private fun StoreListCard(
     summary: ShoppingListSummary,
     onClick: () -> Unit
@@ -188,125 +266,156 @@ private fun StoreListCard(
     val progress = if (summary.totalItems > 0) {
         summary.purchasedItems.toFloat() / summary.totalItems.toFloat()
     } else 0f
+    val percent = (progress * 100).toInt()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.5.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(accent.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!list.storePhotoUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = list.storePhotoUri,
-                            contentDescription = list.storeName,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(list.storeEmoji, fontSize = 28.sp)
-                    }
-                }
-
-                Spacer(Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = list.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Store,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = accent
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = list.storeName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                // Shared members pill
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Group,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "${summary.members.size}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            LinearProgressIndicator(
-                progress = { progress },
+        Column {
+            // Subtle top colored accent bar
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                color = accent,
-                trackColor = accent.copy(alpha = 0.15f)
+                    .height(4.dp)
+                    .background(accent)
             )
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!list.storePhotoUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = list.storePhotoUri,
+                                contentDescription = list.storeName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Text(list.storeEmoji, fontSize = 30.sp)
+                        }
+                    }
 
-            Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.width(14.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${summary.purchasedItems} / ${summary.totalItems} تم شراؤها",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = list.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Store,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = accent
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = list.storeName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-                val costText = if (list.budgetLimit > 0) {
-                    String.format(Locale.US, "%.1f / %.0f %s", summary.estimatedTotal, list.budgetLimit, list.currency)
-                } else {
-                    String.format(Locale.US, "%.1f %s", summary.estimatedTotal, list.currency)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = accent.copy(alpha = 0.12f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Group,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = accent
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "${summary.members.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                        }
+                    }
                 }
-                val overBudget = list.budgetLimit > 0 && summary.estimatedTotal > list.budgetLimit
-                Text(
-                    text = costText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (overBudget) MaterialTheme.colorScheme.error else accent
-                )
+
+                Spacer(Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        color = accent,
+                        trackColor = accent.copy(alpha = 0.15f)
+                    )
+                    Text(
+                        text = "$percent%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accent
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${summary.purchasedItems} / ${summary.totalItems} تم شراؤها",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    val costText = if (list.budgetLimit > 0) {
+                        String.format(Locale.US, "%.1f / %.0f %s", summary.estimatedTotal, list.budgetLimit, list.currency)
+                    } else {
+                        String.format(Locale.US, "%.1f %s", summary.estimatedTotal, list.currency)
+                    }
+                    val overBudget = list.budgetLimit > 0 && summary.estimatedTotal > list.budgetLimit
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (overBudget) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = costText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -357,6 +466,7 @@ private fun CreateListDialog(
                     label = { Text("اسم القائمة") },
                     placeholder = { Text("مثال: مقاضي الأسبوع") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -365,6 +475,7 @@ private fun CreateListDialog(
                     onValueChange = { storeName = it },
                     label = { Text("اسم المتجر") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -374,6 +485,7 @@ private fun CreateListDialog(
                     label = { Text("الميزانية التقديرية (اختياري - ر.س)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -383,6 +495,7 @@ private fun CreateListDialog(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Image, contentDescription = null)
@@ -428,6 +541,7 @@ private fun JoinByCodeDialog(
                     label = { Text("كود الدعوة") },
                     placeholder = { Text("مثال: AB7K2M") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }

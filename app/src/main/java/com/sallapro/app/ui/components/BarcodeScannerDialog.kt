@@ -111,7 +111,7 @@ fun BarcodeScannerDialog(
         scannedOnce = true
         isLookingUp = true
         scope.launch {
-            val result = BarcodeLookupService.lookup(rawCode)
+            val result = BarcodeLookupService.lookup(rawCode, context)
             isLookingUp = false
             onProductScanned(result)
         }
@@ -227,7 +227,7 @@ fun BarcodeScannerDialog(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = Color(0xFF2DD4BF))
                         Spacer(Modifier.height(12.dp))
-                        Text("جاري البحث عن بيانات وصورة المنتج...", color = Color.White)
+                        Text("جاري البحث في كارفور السعودية عن الصورة والسعر...", color = Color.White)
                     }
                 }
             }

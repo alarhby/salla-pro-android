@@ -69,4 +69,42 @@ class SallaCoreTest {
         assertEquals("https://images.openfoodfacts.org/sample.jpg", parsed?.photoUrl)
         assertTrue(parsed?.notes?.contains("المراعي") == true)
     }
+
+    @Test
+    fun carrefourExtractor_parsesPriceImageAndName() {
+        val rawJs = "\"{\\\"name\\\":\\\"Almarai Fresh Milk 2L\\\",\\\"image\\\":\\\"https://cdn.mafrservices.com/sys-master-root/h12/milk.jpg\\\",\\\"price\\\":13.95}\""
+        val hit = com.sallapro.app.data.barcode.CarrefourWebExtractor.parseJsResult(rawJs)
+        assertEquals("Almarai Fresh Milk 2L", hit?.name)
+        assertEquals("https://cdn.mafrservices.com/sys-master-root/h12/milk.jpg", hit?.imageUrl)
+        assertEquals(13.95, hit?.price ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun webImageSearch_parsesOpenFoodFactsAndWikipediaHits() {
+        val offJson = """
+            {
+              "hits": [
+                {"product_name_ar": "حليب طازج", "image_front_small_url": "https://images.openfoodfacts.org/1.jpg"},
+                {"product_name": "Milk", "image_front_small_url": ""}
+              ]
+            }
+        """.trimIndent()
+        val offResults = com.sallapro.app.data.search.WebImageSearchService.parseOpenFoodFactsSearchJson(offJson)
+        assertEquals(1, offResults.size)
+        assertEquals("https://images.openfoodfacts.org/1.jpg", offResults.first().imageUrl)
+
+        val wikiJson = """
+            {
+              "query": {
+                "pages": {
+                  "1": {"title": "Milk", "thumbnail": {"source": "https://upload.wikimedia.org/milk.jpg"}},
+                  "2": {"title": "Icon", "thumbnail": {"source": "https://upload.wikimedia.org/icon.svg"}}
+                }
+              }
+            }
+        """.trimIndent()
+        val wikiResults = com.sallapro.app.data.search.WebImageSearchService.parseWikipediaImagesJson(wikiJson)
+        assertEquals(1, wikiResults.size)
+        assertEquals("https://upload.wikimedia.org/milk.jpg", wikiResults.first().imageUrl)
+    }
 }
